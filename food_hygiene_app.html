@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>SafeBite – Food Hygiene Verifier</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f0d;
+    --surface: #111a14;
+    --card: #162019;
+    --green: #2dff7a;
+    --green-dim: #1a9947;
+    --yellow: #ffe066;
+    --red: #ff4d4d;
+    --orange: #ff8c42;
+    --text: #e8f5ec;
+    --muted: #6b8f74;
+    --border: #1e3325;
+    --radius: 18px;
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 16px; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    max-width: 430px;
+    margin: 0 auto;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Background texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 80% 10%, #0e2e1a55 0%, transparent 60%),
+      radial-gradient(ellipse 50% 30% at 10% 90%, #2dff7a0a 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    padding: 18px 20px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: #0a0f0dee;
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo {
+    font-family: var(--font-head);
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--green);
+  }
+  .logo span { color: var(--text); }
+  .badge-live {
+    background: #ff4d4d22;
+    border: 1px solid #ff4d4d55;
+    color: #ff7a7a;
+    font-size: 0.68rem;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 20px;
+    letter-spacing: 0.08em;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .badge-live::before {
+    content: '';
+    width: 6px; height: 6px;
+    background: #ff4d4d;
+    border-radius: 50%;
+    animation: pulse 1.5s infinite;
+  }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 61px;
+    z-index: 99;
+  }
+  .tab {
+    flex: 1;
+    padding: 12px 4px;
+    text-align: center;
+    font-family: var(--font-head);
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    border: none;
+    background: none;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    transition: color 0.2s;
+    position: relative;
+  }
+  .tab.active { color: var(--green); }
+  .tab.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 20%; right: 20%;
+    height: 2px;
+    background: var(--green);
+    border-radius: 2px;
+  }
+  .tab-icon { font-size: 1rem; display: block; margin-bottom: 2px; }
+
+  /* ── PAGES ── */
+  .page { display: none; padding: 0 0 100px; position: relative; z-index: 1; }
+  .page.active { display: block; }
+  .section-pad { padding: 20px 16px; }
+
+  /* ── SCAN PAGE ── */
+  .hero-scan {
+    background: linear-gradient(160deg, #132019 0%, #0a0f0d 100%);
+    padding: 24px 20px 28px;
+    border-bottom: 1px solid var(--border);
+  }
+  .hero-title {
+    font-family: var(--font-head);
+    font-size: 1.6rem;
+    font-weight: 800;
+    line-height: 1.15;
+    margin-bottom: 6px;
+  }
+  .hero-title em { color: var(--green); font-style: normal; }
+  .hero-sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 20px; }
+
+  .scan-options { display: flex; flex-direction: column; gap: 10px; }
+  .scan-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 15px 18px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    width: 100%;
+  }
+  .scan-btn:hover, .scan-btn:active { border-color: var(--green); background: #1a2d20; }
+  .scan-btn-icon {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+  }
+  .scan-btn-icon.green { background: #2dff7a22; }
+  .scan-btn-icon.blue { background: #66b3ff22; }
+  .scan-btn-icon.yellow { background: #ffe06622; }
+  .scan-btn-text { text-align: left; }
+  .scan-btn-label { font-family: var(--font-head); font-size: 0.95rem; font-weight: 700; }
+  .scan-btn-desc { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+  /* QR Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #000a;
+    z-index: 200;
+    align-items: flex-end;
+    max-width: 430px;
+    margin: 0 auto;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-sheet {
+    background: var(--surface);
+    border-radius: 24px 24px 0 0;
+    padding: 20px 20px 36px;
+    width: 100%;
+    animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-handle {
+    width: 36px; height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 auto 18px;
+  }
+  .modal-title {
+    font-family: var(--font-head);
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 16px;
+  }
+
+  /* QR Viewer */
+  .qr-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .qr-code-visual {
+    width: 120px; height: 120px;
+    background: white;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 3rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .qr-vendor-name { font-family: var(--font-head); font-weight: 700; font-size: 1rem; }
+  .qr-vendor-id { font-size: 0.75rem; color: var(--muted); font-family: monospace; }
+
+  /* Input */
+  .input-group { margin-bottom: 14px; }
+  .input-label { font-size: 0.75rem; color: var(--muted); margin-bottom: 6px; font-weight: 500; letter-spacing: 0.05em; text-transform: uppercase; }
+  .input-field {
+    width: 100%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .input-field:focus { border-color: var(--green); }
+  .input-field::placeholder { color: var(--muted); }
+
+  .btn-primary {
+    width: 100%;
+    background: var(--green);
+    color: #0a0f0d;
+    border: none;
+    border-radius: 14px;
+    padding: 14px;
+    font-family: var(--font-head);
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    letter-spacing: 0.01em;
+  }
+  .btn-primary:active { opacity: 0.85; transform: scale(0.98); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-secondary {
+    width: 100%;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    font-family: var(--font-head);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+
+  /* ── SCORE DISPLAY ── */
+  .score-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin: 16px;
+  }
+  .score-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .vendor-info {}
+  .vendor-name { font-family: var(--font-head); font-size: 1.1rem; font-weight: 700; }
+  .vendor-meta { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
+  .score-ring-wrap { text-align: center; }
+  .score-ring {
+    width: 72px; height: 72px;
+    position: relative;
+  }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-ring circle { fill: none; stroke-width: 6; }
+  .score-ring .track { stroke: var(--border); }
+  .score-ring .fill { stroke-linecap: round; transition: stroke-dashoffset 1s ease; }
+  .score-num {
+    position: absolute;
+    inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-head);
+    font-size: 1.1rem;
+    font-weight: 800;
+  }
+  .score-label { font-size: 0.65rem; color: var(--muted); margin-top: 4px; text-align: center; letter-spacing: 0.06em; text-transform: uppercase; }
+
+  .factors-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .factor-chip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .factor-icon { font-size: 1.1rem; }
+  .factor-info {}
+  .factor-name { font-size: 0.7rem; color: var(--muted); }
+  .factor-val { font-size: 0.85rem; font-weight: 600; margin-top: 1px; }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+  .pill-green { background: #2dff7a22; color: #2dff7a; border: 1px solid #2dff7a44; }
+  .pill-yellow { background: #ffe06622; color: #ffe066; border: 1px solid #ffe06644; }
+  .pill-red { background: #ff4d4d22; color: #ff7a7a; border: 1px solid #ff4d4d44; }
+  .pill-orange { background: #ff8c4222; color: #ff8c42; border: 1px solid #ff8c4244; }
+
+  /* ── IMAGE ANALYSIS ── */
+  .upload-zone {
+    background: var(--card);
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 32px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+    position: relative;
+  }
+  .upload-zone:hover { border-color: var(--green-dim); background: #162019; }
+  .upload-zone input[type=file] {
+    position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%;
+  }
+  .upload-icon { font-size: 2.5rem; margin-bottom: 10px; }
+  .upload-text { font-family: var(--font-head); font-size: 0.95rem; font-weight: 700; }
+  .upload-sub { font-size: 0.78rem; color: var(--muted); margin-top: 5px; }
+
+  .preview-img {
+    width: 100%;
+    border-radius: var(--radius);
+    max-height: 200px;
+    object-fit: cover;
+    display: none;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+  }
+
+  .analysis-result {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-top: 12px;
+    display: none;
+  }
+  .analysis-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .analysis-title { font-family: var(--font-head); font-weight: 700; font-size: 0.95rem; }
+  .analysis-body { font-size: 0.83rem; color: var(--text); line-height: 1.6; }
+
+  .thinking-dots {
+    display: flex; gap: 4px; align-items: center;
+  }
+  .thinking-dots span {
+    width: 6px; height: 6px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+  .thinking-dots span:nth-child(2) { animation-delay: 0.2s; }
+  .thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce {
+    0%, 80%, 100% { transform: scale(0.7); opacity: 0.5; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+
+  /* ── ALERTS PAGE ── */
+  .alert-card {
+    background: var(--card);
+    border-left: 3px solid var(--red);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+  }
+  .alert-card.warn { border-left-color: var(--orange); }
+  .alert-card.info { border-left-color: #66b3ff; }
+  .alert-top { display: flex; align-items: flex-start; justify-content: space-between; }
+  .alert-vendor { font-family: var(--font-head); font-size: 0.9rem; font-weight: 700; }
+  .alert-time { font-size: 0.7rem; color: var(--muted); margin-top: 3px; }
+  .alert-dist { font-size: 0.72rem; color: var(--muted); }
+  .alert-msg { font-size: 0.8rem; color: #c5dac9; margin-top: 8px; line-height: 1.5; }
+
+  .section-title {
+    font-family: var(--font-head);
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  /* ── FEEDBACK PAGE ── */
+  .vendor-pick {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .vendor-pick.selected { border-color: var(--green); }
+  .vendor-avatar {
+    width: 42px; height: 42px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem;
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+  .vendor-pick-name { font-family: var(--font-head); font-weight: 700; font-size: 0.9rem; }
+  .vendor-pick-sub { font-size: 0.73rem; color: var(--muted); margin-top: 2px; }
+
+  .stars-row { display: flex; gap: 8px; margin: 10px 0; }
+  .star-btn {
+    font-size: 1.6rem;
+    cursor: pointer;
+    background: none; border: none;
+    opacity: 0.4;
+    transition: opacity 0.15s, transform 0.15s;
+  }
+  .star-btn.active { opacity: 1; transform: scale(1.1); }
+
+  .tag-grid { display: flex; flex-wrap: wrap; gap: 7px; margin: 12px 0; }
+  .tag-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 13px;
+    font-size: 0.78rem;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tag-btn.selected { background: #2dff7a22; border-color: var(--green); color: var(--green); }
+
+  .reviews-list { margin-top: 20px; }
+  .review-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 15px;
+    margin-bottom: 10px;
+  }
+  .review-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .review-user { font-weight: 600; font-size: 0.85rem; }
+  .review-stars { color: #ffe066; font-size: 0.8rem; }
+  .review-text { font-size: 0.8rem; color: #c5dac9; line-height: 1.5; }
+  .review-tags { margin-top: 7px; display: flex; flex-wrap: wrap; gap: 5px; }
+  .review-tag {
+    font-size: 0.68rem;
+    padding: 3px 8px;
+    border-radius: 20px;
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .credibility-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-top: 10px;
+    overflow: hidden;
+  }
+  .credibility-fill { height: 100%; background: var(--green); border-radius: 2px; }
+  .credibility-label { font-size: 0.65rem; color: var(--muted); margin-top: 4px; }
+
+  /* ── RESULT PANEL ── */
+  .result-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin: 16px;
+    overflow: hidden;
+  }
+  .result-vendor-header {
+    background: linear-gradient(135deg, #132019, #0e1b12);
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .result-avatar {
+    width: 54px; height: 54px;
+    border-radius: 14px;
+    background: var(--card);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.6rem;
+    flex-shrink: 0;
+    border: 2px solid var(--border);
+  }
+  .result-body { padding: 16px 20px; }
+
+  .progress-bar { height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; margin: 6px 0 4px; }
+  .progress-fill { height: 100%; border-radius: 4px; transition: width 1s ease; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--muted); }
+
+  /* ── REGISTER PAGE ── */
+  .reg-steps { display: flex; gap: 0; margin-bottom: 24px; }
+  .reg-step {
+    flex: 1;
+    text-align: center;
+    position: relative;
+  }
+  .reg-step::after {
+    content: '';
+    position: absolute;
+    top: 14px; left: 55%; right: -45%;
+    height: 2px;
+    background: var(--border);
+  }
+  .reg-step:last-child::after { display: none; }
+  .reg-step-dot {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: var(--card);
+    border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--muted);
+    position: relative;
+    z-index: 1;
+    transition: all 0.3s;
+  }
+  .reg-step.done .reg-step-dot { background: var(--green); border-color: var(--green); color: #0a0f0d; }
+  .reg-step.active .reg-step-dot { border-color: var(--green); color: var(--green); }
+  .reg-step-label { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+  .generated-qr {
+    background: white;
+    border-radius: 14px;
+    padding: 20px;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    margin: 16px 0;
+  }
+  .qr-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+    width: 140px; height: 140px;
+  }
+  .qr-cell {
+    border-radius: 2px;
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .fade-in { animation: fadeIn 0.4s ease forwards; }
+
+  /* ── BOTTOM NAV ── */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 430px;
+    background: #0a0f0dee;
+    backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    z-index: 100;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .nav-btn {
+    flex: 1;
+    padding: 10px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    background: none; border: none;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 0.6rem;
+    font-family: var(--font-body);
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  .nav-btn.active { color: var(--green); }
+  .nav-btn-icon { font-size: 1.2rem; }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+  }
+  .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+  .empty-title { font-family: var(--font-head); font-size: 1rem; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+  .empty-text { font-size: 0.82rem; line-height: 1.6; }
+
+  select.input-field { appearance: none; }
+  textarea.input-field { resize: none; height: 90px; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="logo">Safe<span>Bite</span></div>
+  <div class="badge-live">LIVE</div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('scan')">
+    <span class="tab-icon">🔍</span>Scan
+  </button>
+  <button class="tab" onclick="switchTab('alerts')">
+    <span class="tab-icon">🔔</span>Alerts
+  </button>
+  <button class="tab" onclick="switchTab('feedback')">
+    <span class="tab-icon">⭐</span>Review
+  </button>
+  <button class="tab" onclick="switchTab('register')">
+    <span class="tab-icon">📋</span>Register
+  </button>
+</div>
+
+<!-- ══════════ SCAN PAGE ══════════ -->
+<div id="page-scan" class="page active">
+  <div class="hero-scan">
+    <div class="hero-title">Verify Food <em>Safety</em><br>in Real-Time</div>
+    <div class="hero-sub">Scan a vendor QR, enter ID, or upload a stall photo</div>
+    <div class="scan-options">
+      <button class="scan-btn" onclick="openModal('modal-qr')">
+        <div class="scan-btn-icon green">📷</div>
+        <div class="scan-btn-text">
+          <div class="scan-btn-label">Scan Vendor QR</div>
+          <div class="scan-btn-desc">Point camera at vendor's QR code</div>
+        </div>
+        <span style="color:var(--muted); margin-left:auto;">›</span>
+      </button>
+      <button class="scan-btn" onclick="openModal('modal-id')">
+        <div class="scan-btn-icon blue">🔢</div>
+        <div class="scan-btn-text">
+          <div class="scan-btn-label">Enter Vendor ID</div>
+          <div class="scan-btn-desc">Type the 6-digit vendor code</div>
+        </div>
+        <span style="color:var(--muted); margin-left:auto;">›</span>
+      </button>
+      <button class="scan-btn" onclick="openModal('modal-image')">
+        <div class="scan-btn-icon yellow">🍽️</div>
+        <div class="scan-btn-text">
+          <div class="scan-btn-label">AI Image Analysis</div>
+          <div class="scan-btn-desc">Upload stall photo for hygiene scan</div>
+        </div>
+        <span style="color:var(--muted); margin-left:auto;">›</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Nearby Vendors -->
+  <div class="section-pad">
+    <div class="section-title">📍 Nearby Vendors</div>
+    <div id="nearby-list">
+      <!-- populated by JS -->
+    </div>
+  </div>
+
+  <!-- Vendor Result Panel -->
+  <div id="vendor-result" style="display:none;">
+    <div class="result-panel fade-in">
+      <div class="result-vendor-header">
+        <div class="result-avatar" id="r-avatar">🍜</div>
+        <div>
+          <div style="font-family:var(--font-head); font-weight:800; font-size:1.05rem;" id="r-name"></div>
+          <div style="font-size:0.75rem; color:var(--muted); margin-top:3px;" id="r-id"></div>
+          <div style="margin-top:8px;" id="r-status"></div>
+        </div>
+      </div>
+      <div class="result-body">
+        <!-- Score ring -->
+        <div style="display:flex; align-items:center; gap:16px; margin-bottom:18px;">
+          <div class="score-ring">
+            <svg viewBox="0 0 72 72" width="72" height="72">
+              <circle class="track" cx="36" cy="36" r="30" stroke-dasharray="188.5" stroke-dashoffset="0"/>
+              <circle class="fill" id="r-ring" cx="36" cy="36" r="30" stroke-dasharray="188.5" stroke-dashoffset="188.5"/>
+            </svg>
+            <div class="score-num" id="r-score-num">--</div>
+          </div>
+          <div>
+            <div style="font-family:var(--font-head); font-weight:800; font-size:1.2rem;" id="r-grade">--</div>
+            <div style="font-size:0.8rem; color:var(--muted);" id="r-score-label">Hygiene Score</div>
+            <div style="font-size:0.72rem; color:var(--muted); margin-top:4px;" id="r-updated"></div>
+          </div>
+        </div>
+
+        <!-- Factor bars -->
+        <div id="r-factors"></div>
+
+        <!-- AI Analysis block if available -->
+        <div id="r-ai-block" style="display:none; margin-top:14px;">
+          <div class="section-title">🤖 AI Visual Analysis</div>
+          <div class="analysis-result" id="r-ai-result" style="display:block; margin-top:0;">
+            <div class="analysis-body" id="r-ai-text"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ ALERTS PAGE ══════════ -->
+<div id="page-alerts" class="page">
+  <div class="section-pad">
+    <div class="section-title" style="margin-bottom:14px;">⚠️ Active Alerts — Ludhiana Area</div>
+
+    <div class="alert-card">
+      <div class="alert-top">
+        <div>
+          <div class="alert-vendor">Ramesh Chaat Corner</div>
+          <div class="alert-time">⏱ 23 mins ago</div>
+        </div>
+        <span class="pill pill-red">HIGH RISK</span>
+      </div>
+      <div class="alert-msg">Multiple complaints of stomach discomfort reported. Vendor failed open-food exposure check. Temporary score suspension active.</div>
+      <div style="margin-top:8px; font-size:0.72rem; color:var(--muted);">📍 0.4 km · Sarabha Nagar Market</div>
+    </div>
+
+    <div class="alert-card warn">
+      <div class="alert-top">
+        <div>
+          <div class="alert-vendor">Sharma Dosa Stall</div>
+          <div class="alert-time">⏱ 2 hrs ago</div>
+        </div>
+        <span class="pill pill-orange">CAUTION</span>
+      </div>
+      <div class="alert-msg">Elevated ambient temperature (38°C) detected near food storage. Score adjusted pending re-inspection. Glove compliance: 60%.</div>
+      <div style="margin-top:8px; font-size:0.72rem; color:var(--muted);">📍 1.1 km · Model Town</div>
+    </div>
+
+    <div class="alert-card info">
+      <div class="alert-top">
+        <div>
+          <div class="alert-vendor">Gupta Juice Centre</div>
+          <div class="alert-time">⏱ 5 hrs ago</div>
+        </div>
+        <span class="pill" style="background:#66b3ff22;color:#66b3ff;border:1px solid #66b3ff44;">RESOLVED</span>
+      </div>
+      <div class="alert-msg">Previous complaint about utensil hygiene resolved after on-site inspection. Score restored to 82. Vendor re-verified.</div>
+      <div style="margin-top:8px; font-size:0.72rem; color:var(--muted);">📍 2.3 km · Civil Lines</div>
+    </div>
+
+    <div style="margin-top:24px;">
+      <div class="section-title">📊 Area Risk Summary</div>
+      <div class="score-card" style="margin:0;">
+        <div class="factors-grid">
+          <div class="factor-chip">
+            <div class="factor-icon">🏪</div>
+            <div class="factor-info">
+              <div class="factor-name">Vendors Monitored</div>
+              <div class="factor-val" style="color:var(--green);">247</div>
+            </div>
+          </div>
+          <div class="factor-chip">
+            <div class="factor-icon">⚠️</div>
+            <div class="factor-info">
+              <div class="factor-name">Active Alerts</div>
+              <div class="factor-val" style="color:var(--red);">3</div>
+            </div>
+          </div>
+          <div class="factor-chip">
+            <div class="factor-icon">✅</div>
+            <div class="factor-info">
+              <div class="factor-name">Safe Vendors</div>
+              <div class="factor-val" style="color:var(--green);">231</div>
+            </div>
+          </div>
+          <div class="factor-chip">
+            <div class="factor-icon">🤖</div>
+            <div class="factor-info">
+              <div class="factor-name">AI Scans Today</div>
+              <div class="factor-val">1,024</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:24px;">
+      <div class="section-title">🔮 Outbreak Prediction</div>
+      <div class="score-card" style="margin:0; padding:16px;">
+        <div style="font-size:0.83rem; color:#c5dac9; line-height:1.6; margin-bottom:12px;">AI anomaly detection has flagged an uptick in GI-related complaints near Sarabha Nagar over the last 6 hours. Pattern matches early outbreak signal with <strong style="color:var(--yellow);">72% confidence</strong>. Authorities notified.</div>
+        <span class="pill pill-yellow">⚡ Predictive Alert Active</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ FEEDBACK PAGE ══════════ -->
+<div id="page-feedback" class="page">
+  <div class="section-pad">
+    <div class="section-title">Rate a Vendor</div>
+    <div id="vendor-select-list">
+      <!-- populated by JS -->
+    </div>
+
+    <div id="feedback-form" style="display:none; margin-top:16px;">
+      <div class="section-title">Your Experience</div>
+      <div class="stars-row" id="star-row">
+        <button class="star-btn" onclick="setStar(1)">⭐</button>
+        <button class="star-btn" onclick="setStar(2)">⭐</button>
+        <button class="star-btn" onclick="setStar(3)">⭐</button>
+        <button class="star-btn" onclick="setStar(4)">⭐</button>
+        <button class="star-btn" onclick="setStar(5)">⭐</button>
+      </div>
+
+      <div style="margin-top:4px; margin-bottom:14px;">
+        <div class="section-title">Tag Issues</div>
+        <div class="tag-grid">
+          <button class="tag-btn" onclick="toggleTag(this)">No gloves</button>
+          <button class="tag-btn" onclick="toggleTag(this)">Insects nearby</button>
+          <button class="tag-btn" onclick="toggleTag(this)">Dirty utensils</button>
+          <button class="tag-btn" onclick="toggleTag(this)">No hair cover</button>
+          <button class="tag-btn" onclick="toggleTag(this)">Food exposed</button>
+          <button class="tag-btn" onclick="toggleTag(this)">Great hygiene</button>
+          <button class="tag-btn" onclick="toggleTag(this)">Quick service</button>
+          <button class="tag-btn" onclick="toggleTag(this)">Masks worn</button>
+        </div>
+      </div>
+
+      <div class="input-group">
+        <div class="input-label">Additional Comments</div>
+        <textarea class="input-field" id="feedback-text" placeholder="Describe your experience (optional)..."></textarea>
+      </div>
+
+      <button class="btn-primary" onclick="submitFeedback()" id="submit-fb-btn">Submit Review</button>
+      <div id="fb-success" style="display:none; text-align:center; padding:16px; color:var(--green); font-family:var(--font-head); font-weight:700;">✓ Review submitted & weighted by credibility score</div>
+    </div>
+
+    <!-- Existing Reviews -->
+    <div class="reviews-list">
+      <div class="section-title" style="margin-top:24px;">Recent Reviews</div>
+      <div id="reviews-container"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ REGISTER PAGE ══════════ -->
+<div id="page-register" class="page">
+  <div class="section-pad">
+    <div class="section-title" style="margin-bottom:18px;">Vendor Registration</div>
+    <div class="reg-steps">
+      <div class="reg-step active" id="step-1">
+        <div class="reg-step-dot">1</div>
+        <div class="reg-step-label">Info</div>
+      </div>
+      <div class="reg-step" id="step-2">
+        <div class="reg-step-dot">2</div>
+        <div class="reg-step-label">Docs</div>
+      </div>
+      <div class="reg-step" id="step-3">
+        <div class="reg-step-dot">3</div>
+        <div class="reg-step-label">QR</div>
+      </div>
+    </div>
+
+    <!-- Step 1 -->
+    <div id="reg-step-1">
+      <div class="input-group">
+        <div class="input-label">Vendor / Stall Name</div>
+        <input class="input-field" id="reg-name" placeholder="e.g. Sharma Chaat Corner" type="text">
+      </div>
+      <div class="input-group">
+        <div class="input-label">Food Type</div>
+        <select class="input-field" id="reg-type">
+          <option value="">Select category</option>
+          <option>Street Food / Chaat</option>
+          <option>Juice & Beverages</option>
+          <option>Dosa / South Indian</option>
+          <option>Rolls & Wraps</option>
+          <option>Sweets & Mithai</option>
+          <option>Biryani / Rice</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <div class="input-label">Location / Area</div>
+        <input class="input-field" id="reg-area" placeholder="e.g. Model Town, Ludhiana" type="text">
+      </div>
+      <div class="input-group">
+        <div class="input-label">Owner / Contact Name</div>
+        <input class="input-field" id="reg-owner" placeholder="Full name" type="text">
+      </div>
+      <div class="input-group">
+        <div class="input-label">Phone Number</div>
+        <input class="input-field" id="reg-phone" placeholder="+91 XXXXXXXXXX" type="tel">
+      </div>
+      <button class="btn-primary" onclick="regNext(1)">Continue →</button>
+    </div>
+
+    <!-- Step 2 -->
+    <div id="reg-step-2" style="display:none;">
+      <div class="input-group">
+        <div class="input-label">Food License / FSSAI Number</div>
+        <input class="input-field" id="reg-fssai" placeholder="14-digit FSSAI number" type="text">
+      </div>
+      <div class="input-group">
+        <div class="input-label">Last Inspection Date</div>
+        <input class="input-field" id="reg-insp" type="date">
+      </div>
+      <div class="upload-zone" style="margin-bottom:12px;">
+        <input type="file" accept="image/*" onchange="previewRegDoc(this)">
+        <div class="upload-icon">📄</div>
+        <div class="upload-text">Upload License / Certificate</div>
+        <div class="upload-sub">JPG, PNG or PDF</div>
+      </div>
+      <button class="btn-primary" onclick="regNext(2)">Generate QR →</button>
+      <button class="btn-secondary" onclick="regBack(2)">← Back</button>
+    </div>
+
+    <!-- Step 3 – QR Generated -->
+    <div id="reg-step-3" style="display:none;">
+      <div style="text-align:center; margin-bottom:20px;">
+        <div class="pill pill-green" style="display:inline-flex; margin-bottom:12px;">✓ Registration Complete</div>
+        <div style="font-family:var(--font-head); font-weight:800; font-size:1.15rem;" id="reg-final-name"></div>
+        <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;" id="reg-final-id"></div>
+      </div>
+
+      <div class="generated-qr">
+        <canvas id="qr-canvas" width="140" height="140"></canvas>
+        <div style="color:#0a0f0d; font-family:var(--font-head); font-weight:700; font-size:0.85rem;" id="qr-vendor-label"></div>
+        <div style="color:#666; font-size:0.7rem;" id="qr-vendor-id-label"></div>
+      </div>
+
+      <div class="score-card" style="margin:0 0 12px;">
+        <div class="section-title">Initial Score</div>
+        <div style="display:flex; align-items:center; gap:12px; margin-top:8px;">
+          <div style="font-family:var(--font-head); font-size:2.5rem; font-weight:800; color:var(--yellow);">65</div>
+          <div>
+            <div class="pill pill-yellow">PENDING INSPECTION</div>
+            <div style="font-size:0.75rem; color:var(--muted); margin-top:6px;">Score will update after first AI scan and inspection verification.</div>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-primary" onclick="resetReg()">Register Another Vendor</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ MODALS ══════════ -->
+
+<!-- QR Scan Modal -->
+<div class="modal-overlay" id="modal-qr">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">📷 Scan Vendor QR</div>
+    <div style="background:var(--card); border-radius:14px; padding:20px; text-align:center; margin-bottom:16px; border:1px solid var(--border);">
+      <div style="font-size:3rem; margin-bottom:10px;">📸</div>
+      <div style="font-size:0.85rem; color:var(--muted);">Camera access requires device permission.<br>For demo, select a vendor below:</div>
+    </div>
+    <div class="section-title">Quick Select Vendor</div>
+    <div id="qr-vendor-list" style="margin-bottom:12px;"></div>
+    <button class="btn-secondary" onclick="closeModal('modal-qr')">Cancel</button>
+  </div>
+</div>
+
+<!-- ID Lookup Modal -->
+<div class="modal-overlay" id="modal-id">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🔢 Enter Vendor ID</div>
+    <div class="input-group">
+      <div class="input-label">Vendor ID Code</div>
+      <input class="input-field" id="id-input" placeholder="e.g. VND-001" type="text" style="text-transform:uppercase; letter-spacing:0.1em;">
+    </div>
+    <button class="btn-primary" onclick="lookupVendor()">Look Up Vendor</button>
+    <button class="btn-secondary" onclick="closeModal('modal-id')">Cancel</button>
+  </div>
+</div>
+
+<!-- Image Analysis Modal -->
+<div class="modal-overlay" id="modal-image">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">🤖 AI Hygiene Analysis</div>
+    <img id="img-preview" class="preview-img" alt="Preview">
+    <div class="upload-zone" id="upload-zone-main">
+      <input type="file" accept="image/*" onchange="handleImageUpload(this)">
+      <div class="upload-icon">🍽️</div>
+      <div class="upload-text">Upload Food Stall Photo</div>
+      <div class="upload-sub">AI will analyze hygiene conditions in real-time</div>
+    </div>
+
+    <div class="analysis-result" id="analysis-result-box">
+      <div class="analysis-header">
+        <div class="analysis-title">🤖 Claude AI Analysis</div>
+        <div class="thinking-dots" id="thinking">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+      <div class="analysis-body" id="analysis-text"></div>
+    </div>
+
+    <button class="btn-secondary" style="margin-top:12px;" onclick="closeModal('modal-image')">Close</button>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-btn active" onclick="switchTab('scan')" id="nav-scan">
+    <span class="nav-btn-icon">🔍</span>Scan
+  </button>
+  <button class="nav-btn" onclick="switchTab('alerts')" id="nav-alerts">
+    <span class="nav-btn-icon">🔔</span>Alerts
+  </button>
+  <button class="nav-btn" onclick="switchTab('feedback')" id="nav-feedback">
+    <span class="nav-btn-icon">⭐</span>Review
+  </button>
+  <button class="nav-btn" onclick="switchTab('register')" id="nav-register">
+    <span class="nav-btn-icon">📋</span>Register
+  </button>
+</div>
+
+<script>
+// ═══════════ DATA ═══════════
+const VENDORS = [
+  { id: 'VND-001', name: 'Mohan Chole Bhature', avatar: '🫓', type: 'Street Food', area: 'Model Town', score: 88, grade: 'SAFE', color: '#2dff7a', factors: { visual: 91, inspection: 85, env: 82, feedback: 93 }, lastUpdated: '4 min ago', violations: 0 },
+  { id: 'VND-002', name: 'Raj Juice Corner', avatar: '🥤', type: 'Juices', area: 'Civil Lines', score: 74, grade: 'MODERATE', color: '#ffe066', factors: { visual: 70, inspection: 78, env: 68, feedback: 80 }, lastUpdated: '12 min ago', violations: 1 },
+  { id: 'VND-003', name: 'Kumar Dosa Express', avatar: '🫔', type: 'South Indian', area: 'Sarabha Nagar', score: 55, grade: 'CAUTION', color: '#ff8c42', factors: { visual: 52, inspection: 60, env: 55, feedback: 53 }, lastUpdated: '1 hr ago', violations: 3 },
+  { id: 'VND-004', name: 'Priya Sweet House', avatar: '🍬', type: 'Sweets', area: 'BRS Nagar', score: 92, grade: 'EXCELLENT', color: '#2dff7a', factors: { visual: 95, inspection: 92, env: 88, feedback: 93 }, lastUpdated: 'Just now', violations: 0 },
+];
+
+const REVIEWS = [
+  { vendor: 'VND-001', user: 'Ankit S.', stars: 5, tags: ['Great hygiene', 'Masks worn'], text: 'Very clean stall, gloves used throughout. Food was fresh and safe.', credibility: 87 },
+  { vendor: 'VND-002', user: 'Priya M.', stars: 3, tags: ['No gloves', 'Food exposed'], text: 'Juice was good but I noticed the person wasn\'t wearing gloves and fruits were uncovered.', credibility: 72 },
+  { vendor: 'VND-003', user: 'Raj K.', stars: 2, tags: ['Dirty utensils', 'Insects nearby'], text: 'Saw some flies near the food. Dosa was fine but hygiene could be much better.', credibility: 65 },
+  { vendor: 'VND-004', user: 'Sunita D.', stars: 5, tags: ['Great hygiene', 'Quick service'], text: 'Best sweets shop! Everything is covered, staff wears gloves, very professional.', credibility: 91 },
+];
+
+let selectedVendor = null;
+let selectedStar = 0;
+let selectedTags = [];
+let regStep = 1;
+
+// ═══════════ INIT ═══════════
+function init() {
+  renderNearby();
+  renderVendorSelectList();
+  renderQRVendorList();
+  renderReviews();
+}
+
+function renderNearby() {
+  const c = document.getElementById('nearby-list');
+  c.innerHTML = VENDORS.map(v => `
+    <div class="vendor-pick" onclick="showVendorResult('${v.id}')" style="margin-bottom:10px;">
+      <div class="vendor-avatar">${v.avatar}</div>
+      <div style="flex:1;">
+        <div class="vendor-pick-name">${v.name}</div>
+        <div class="vendor-pick-sub">📍 ${v.area} · ${v.type}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-family:var(--font-head); font-weight:800; font-size:1.1rem; color:${v.color};">${v.score}</div>
+        <span class="pill ${scorePill(v.score)}" style="font-size:0.62rem; padding:2px 7px;">${v.grade}</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderVendorSelectList() {
+  const c = document.getElementById('vendor-select-list');
+  c.innerHTML = VENDORS.map(v => `
+    <div class="vendor-pick" id="vpick-${v.id}" onclick="selectVendorForFeedback('${v.id}')">
+      <div class="vendor-avatar">${v.avatar}</div>
+      <div>
+        <div class="vendor-pick-name">${v.name}</div>
+        <div class="vendor-pick-sub">${v.area} · Score: ${v.score}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderQRVendorList() {
+  const c = document.getElementById('qr-vendor-list');
+  c.innerHTML = VENDORS.map(v => `
+    <div class="vendor-pick" onclick="scanQR('${v.id}')" style="margin-bottom:8px;">
+      <div class="vendor-avatar" style="width:36px;height:36px;font-size:1rem;">${v.avatar}</div>
+      <div>
+        <div style="font-weight:600;font-size:0.88rem;">${v.name}</div>
+        <div style="font-size:0.72rem;color:var(--muted);">${v.id} · ${v.area}</div>
+      </div>
+      <span style="color:var(--green); margin-left:auto; font-size:0.8rem; font-weight:700;">${v.score}</span>
+    </div>
+  `).join('');
+}
+
+function renderReviews() {
+  const c = document.getElementById('reviews-container');
+  c.innerHTML = REVIEWS.map(r => {
+    const v = VENDORS.find(v => v.id === r.vendor);
+    return `
+    <div class="review-item">
+      <div class="review-top">
+        <div>
+          <div class="review-user">${r.user}</div>
+          <div style="font-size:0.72rem;color:var(--muted);">${v ? v.name : ''}</div>
+        </div>
+        <div class="review-stars">${'⭐'.repeat(r.stars)}</div>
+      </div>
+      <div class="review-text">${r.text}</div>
+      <div class="review-tags">${r.tags.map(t => `<span class="review-tag">${t}</span>`).join('')}</div>
+      <div class="credibility-bar"><div class="credibility-fill" style="width:${r.credibility}%"></div></div>
+      <div class="credibility-label">Credibility weight: ${r.credibility}%</div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════ VENDOR RESULT ═══════════
+function showVendorResult(id, aiData) {
+  const v = VENDORS.find(x => x.id === id);
+  if (!v) return;
+
+  document.getElementById('vendor-result').style.display = 'block';
+  document.getElementById('r-avatar').textContent = v.avatar;
+  document.getElementById('r-name').textContent = v.name;
+  document.getElementById('r-id').textContent = `${v.id} · ${v.type} · ${v.area}`;
+  document.getElementById('r-score-num').textContent = v.score;
+  document.getElementById('r-grade').textContent = v.grade;
+  document.getElementById('r-updated').textContent = `Updated ${v.lastUpdated}`;
+  document.getElementById('r-status').innerHTML = `<span class="pill ${scorePill(v.score)}">${v.grade}</span>${v.violations > 0 ? ` <span class="pill pill-red">${v.violations} violation${v.violations>1?'s':''}</span>` : ''}`;
+
+  // Animate ring
+  const pct = v.score / 100;
+  const circumference = 188.5;
+  const ring = document.getElementById('r-ring');
+  ring.style.stroke = v.color;
+  setTimeout(() => {
+    ring.style.strokeDashoffset = circumference * (1 - pct);
+  }, 100);
+  document.getElementById('r-score-num').style.color = v.color;
+
+  // Factors
+  const factors = [
+    { label: 'Visual Hygiene', value: v.factors.visual, icon: '👁️' },
+    { label: 'Inspection Record', value: v.factors.inspection, icon: '📋' },
+    { label: 'Environment', value: v.factors.env, icon: '🌡️' },
+    { label: 'User Feedback', value: v.factors.feedback, icon: '⭐' },
+  ];
+  document.getElementById('r-factors').innerHTML = factors.map(f => {
+    const col = f.value >= 80 ? '#2dff7a' : f.value >= 60 ? '#ffe066' : '#ff4d4d';
+    return `
+      <div style="margin-bottom:12px;">
+        <div class="progress-label"><span>${f.icon} ${f.label}</span><span style="color:${col}; font-weight:600;">${f.value}</span></div>
+        <div class="progress-bar"><div class="progress-fill" style="width:0%; background:${col};" data-width="${f.value}%"></div></div>
+      </div>`;
+  }).join('');
+
+  // Animate bars
+  setTimeout(() => {
+    document.querySelectorAll('.progress-fill[data-width]').forEach(el => {
+      el.style.width = el.dataset.width;
+    });
+  }, 150);
+
+  // AI Data
+  if (aiData) {
+    document.getElementById('r-ai-block').style.display = 'block';
+    document.getElementById('r-ai-text').textContent = aiData;
+  } else {
+    document.getElementById('r-ai-block').style.display = 'none';
+  }
+
+  document.getElementById('vendor-result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function scorePill(s) {
+  if (s >= 80) return 'pill-green';
+  if (s >= 65) return 'pill-yellow';
+  if (s >= 50) return 'pill-orange';
+  return 'pill-red';
+}
+
+// ═══════════ QR / ID LOOKUP ═══════════
+function scanQR(id) {
+  closeModal('modal-qr');
+  showVendorResult(id);
+  switchTab('scan');
+}
+
+function lookupVendor() {
+  const val = document.getElementById('id-input').value.trim().toUpperCase();
+  const v = VENDORS.find(x => x.id === val);
+  if (!v) {
+    alert('Vendor not found. Try VND-001, VND-002, VND-003, or VND-004');
+    return;
+  }
+  closeModal('modal-id');
+  showVendorResult(v.id);
+}
+
+// ═══════════ IMAGE AI ANALYSIS ═══════════
+function handleImageUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const preview = document.getElementById('img-preview');
+    preview.src = e.target.result;
+    preview.style.display = 'block';
+    document.getElementById('upload-zone-main').style.display = 'none';
+    runAIAnalysis(e.target.result);
+  };
+  reader.readAsDataURL(file);
+}
+
+async function runAIAnalysis(dataUrl) {
+  const box = document.getElementById('analysis-result-box');
+  const textEl = document.getElementById('analysis-text');
+  const thinking = document.getElementById('thinking');
+  box.style.display = 'block';
+  thinking.style.display = 'flex';
+  textEl.textContent = '';
+
+  const base64Data = dataUrl.split(',')[1];
+  const mediaType = dataUrl.split(';')[0].split(':')[1];
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: `You are a food safety AI inspector. Analyze food stall images for hygiene. Be concise (max 150 words). Structure your response as:
+SCORE: [0-100]
+GRADE: [EXCELLENT/SAFE/MODERATE/CAUTION/UNSAFE]
+KEY FINDINGS: 3-4 bullet points of what you observe
+RISK FACTORS: any hygiene concerns
+RECOMMENDATION: one clear action
+
+Focus on: gloves, cleanliness, food exposure, utensils, surroundings, protective gear.`,
+        messages: [{
+          role: 'user',
+          content: [{
+            type: 'image',
+            source: { type: 'base64', media_type: mediaType, data: base64Data }
+          }, {
+            type: 'text',
+            text: 'Analyze this food stall/vendor image for hygiene and food safety. Provide a structured assessment.'
+          }]
+        }]
+      })
+    });
+
+    const data = await response.json();
+    thinking.style.display = 'none';
+    const text = data.content?.[0]?.text || 'Analysis complete. Unable to extract detailed results.';
+    textEl.textContent = text;
+
+    // Parse score and show in vendor result
+    const scoreMatch = text.match(/SCORE:\s*(\d+)/);
+    if (scoreMatch) {
+      const aiScore = parseInt(scoreMatch[1]);
+      // Create a temp vendor profile for the AI result
+      const aiVendor = {
+        id: 'AI-SCAN',
+        name: 'Scanned Vendor',
+        avatar: '📸',
+        type: 'AI Scan',
+        area: 'Current Location',
+        score: aiScore,
+        grade: aiScore >= 80 ? 'SAFE' : aiScore >= 65 ? 'MODERATE' : aiScore >= 50 ? 'CAUTION' : 'UNSAFE',
+        color: aiScore >= 80 ? '#2dff7a' : aiScore >= 65 ? '#ffe066' : aiScore >= 50 ? '#ff8c42' : '#ff4d4d',
+        factors: {
+          visual: aiScore,
+          inspection: Math.max(0, aiScore - 10 + Math.floor(Math.random() * 20)),
+          env: Math.max(0, aiScore - 5 + Math.floor(Math.random() * 10)),
+          feedback: Math.max(0, aiScore + Math.floor(Math.random() * 10))
+        },
+        lastUpdated: 'Just now',
+        violations: aiScore < 60 ? 1 : 0
+      };
+      VENDORS.unshift(aiVendor);
+      closeModal('modal-image');
+      switchTab('scan');
+      renderNearby();
+      showVendorResult('AI-SCAN', text);
+    }
+
+  } catch (err) {
+    thinking.style.display = 'none';
+    textEl.textContent = '⚠️ Analysis failed: ' + err.message + '\n\nMake sure you are running this in the Claude.ai artifact environment.';
+  }
+}
+
+// ═══════════ FEEDBACK ═══════════
+function selectVendorForFeedback(id) {
+  document.querySelectorAll('.vendor-pick').forEach(el => el.classList.remove('selected'));
+  const el = document.getElementById('vpick-' + id);
+  if (el) el.classList.add('selected');
+  selectedVendor = id;
+  document.getElementById('feedback-form').style.display = 'block';
+  selectedStar = 0;
+  selectedTags = [];
+  document.querySelectorAll('.star-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tag-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('feedback-text').value = '';
+  document.getElementById('fb-success').style.display = 'none';
+  document.getElementById('submit-fb-btn').style.display = 'block';
+}
+
+function setStar(n) {
+  selectedStar = n;
+  document.querySelectorAll('.star-btn').forEach((b, i) => {
+    b.classList.toggle('active', i < n);
+  });
+}
+
+function toggleTag(el) {
+  el.classList.toggle('selected');
+  const tag = el.textContent;
+  if (el.classList.contains('selected')) selectedTags.push(tag);
+  else selectedTags = selectedTags.filter(t => t !== tag);
+}
+
+function submitFeedback() {
+  if (!selectedVendor) return;
+  if (!selectedStar) { alert('Please select a star rating'); return; }
+
+  const text = document.getElementById('feedback-text').value;
+  const newReview = {
+    vendor: selectedVendor,
+    user: 'You',
+    stars: selectedStar,
+    tags: [...selectedTags],
+    text: text || 'No additional comments.',
+    credibility: Math.floor(Math.random() * 20) + 60
+  };
+  REVIEWS.unshift(newReview);
+  renderReviews();
+  document.getElementById('fb-success').style.display = 'block';
+  document.getElementById('submit-fb-btn').style.display = 'none';
+}
+
+// ═══════════ REGISTRATION ═══════════
+function regNext(step) {
+  if (step === 1) {
+    const name = document.getElementById('reg-name').value.trim();
+    const type = document.getElementById('reg-type').value;
+    const area = document.getElementById('reg-area').value.trim();
+    if (!name || !type || !area) { alert('Please fill in all required fields'); return; }
+    document.getElementById('reg-step-1').style.display = 'none';
+    document.getElementById('reg-step-2').style.display = 'block';
+    document.getElementById('step-1').classList.remove('active');
+    document.getElementById('step-1').classList.add('done');
+    document.getElementById('step-1').querySelector('.reg-step-dot').textContent = '✓';
+    document.getElementById('step-2').classList.add('active');
+    regStep = 2;
+  } else if (step === 2) {
+    const fssai = document.getElementById('reg-fssai').value.trim();
+    if (!fssai) { alert('Please enter FSSAI number'); return; }
+    generateVendorQR();
+  }
+}
+
+function regBack(step) {
+  if (step === 2) {
+    document.getElementById('reg-step-2').style.display = 'none';
+    document.getElementById('reg-step-1').style.display = 'block';
+    document.getElementById('step-2').classList.remove('active');
+    document.getElementById('step-1').classList.remove('done');
+    document.getElementById('step-1').classList.add('active');
+    document.getElementById('step-1').querySelector('.reg-step-dot').textContent = '1';
+  }
+}
+
+function generateVendorQR() {
+  const name = document.getElementById('reg-name').value.trim();
+  const type = document.getElementById('reg-type').value;
+  const area = document.getElementById('reg-area').value.trim();
+  const newId = 'VND-' + (100 + VENDORS.length + 1);
+
+  document.getElementById('reg-step-2').style.display = 'none';
+  document.getElementById('reg-step-3').style.display = 'block';
+  document.getElementById('step-2').classList.remove('active');
+  document.getElementById('step-2').classList.add('done');
+  document.getElementById('step-2').querySelector('.reg-step-dot').textContent = '✓';
+  document.getElementById('step-3').classList.add('done');
+  document.getElementById('step-3').querySelector('.reg-step-dot').textContent = '✓';
+
+  document.getElementById('reg-final-name').textContent = name;
+  document.getElementById('reg-final-id').textContent = newId + ' · ' + type;
+  document.getElementById('qr-vendor-label').textContent = name;
+  document.getElementById('qr-vendor-id-label').textContent = newId;
+
+  drawQRCanvas(newId);
+
+  // Add to vendor list
+  VENDORS.push({ id: newId, name, avatar: '🆕', type, area, score: 65, grade: 'PENDING', color: '#ffe066', factors: { visual: 65, inspection: 60, env: 65, feedback: 70 }, lastUpdated: 'Just now', violations: 0 });
+  renderNearby();
+  renderVendorSelectList();
+  renderQRVendorList();
+}
+
+function drawQRCanvas(id) {
+  const canvas = document.getElementById('qr-canvas');
+  const ctx = canvas.getContext('2d');
+  const size = 140;
+  const cells = 10;
+  const cell = size / cells;
+
+  ctx.fillStyle = 'white';
+  ctx.fillRect(0, 0, size, size);
+  ctx.fillStyle = '#000';
+
+  // Generate pseudo-random QR pattern from ID
+  const seed = id.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+  const rng = (i) => ((seed * (i + 1) * 1103515245) & 0x7fffffff) % 2;
+
+  // Corner squares
+  [[0,0],[0,7],[7,0]].forEach(([r,c]) => {
+    ctx.fillRect(c*cell, r*cell, 3*cell, 3*cell);
+    ctx.fillStyle = 'white';
+    ctx.fillRect((c+0.5)*cell, (r+0.5)*cell, 2*cell, 2*cell);
+    ctx.fillStyle = '#000';
+    ctx.fillRect((c+1)*cell, (r+1)*cell, cell, cell);
+  });
+
+  // Data cells
+  for (let r = 0; r < cells; r++) {
+    for (let c = 0; c < cells; c++) {
+      if ((r < 4 && c < 4) || (r < 4 && c > 5) || (r > 5 && c < 4)) continue;
+      if (rng(r * cells + c)) {
+        ctx.fillRect(c * cell, r * cell, cell - 1, cell - 1);
+      }
+    }
+  }
+}
+
+function resetReg() {
+  regStep = 1;
+  document.getElementById('reg-step-3').style.display = 'none';
+  document.getElementById('reg-step-1').style.display = 'block';
+  document.getElementById('reg-name').value = '';
+  document.getElementById('reg-type').value = '';
+  document.getElementById('reg-area').value = '';
+  document.getElementById('reg-owner').value = '';
+  document.getElementById('reg-phone').value = '';
+  document.getElementById('reg-fssai').value = '';
+  ['step-1','step-2','step-3'].forEach(s => {
+    const el = document.getElementById(s);
+    el.classList.remove('done','active');
+  });
+  document.getElementById('step-1').classList.add('active');
+  document.getElementById('step-1').querySelector('.reg-step-dot').textContent = '1';
+  document.getElementById('step-2').querySelector('.reg-step-dot').textContent = '2';
+  document.getElementById('step-3').querySelector('.reg-step-dot').textContent = '3';
+}
+
+function previewRegDoc(input) {
+  // just acknowledge upload
+  const zone = input.closest('.upload-zone');
+  zone.querySelector('.upload-text').textContent = '✓ ' + input.files[0].name;
+  zone.querySelector('.upload-sub').textContent = 'Document uploaded';
+}
+
+// ═══════════ UI HELPERS ═══════════
+function switchTab(tab) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+
+  document.getElementById('page-' + tab).classList.add('active');
+  document.querySelectorAll('.tab')[['scan','alerts','feedback','register'].indexOf(tab)].classList.add('active');
+  document.getElementById('nav-' + tab).classList.add('active');
+}
+
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  if (id === 'modal-image') {
+    document.getElementById('img-preview').style.display = 'none';
+    document.getElementById('upload-zone-main').style.display = 'block';
+    document.getElementById('analysis-result-box').style.display = 'none';
+    document.getElementById('analysis-text').textContent = '';
+  }
+}
+
+// Close modals on overlay click
+document.querySelectorAll('.modal-overlay').forEach(m => {
+  m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
+});
+
+// ═══════════ START ═══════════
+init();
+</script>
+</body>
+</html>
